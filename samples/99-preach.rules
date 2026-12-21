@@ -1,0 +1,15 @@
+# preach udev rules.
+# Link into /etc/udev/rules.d/ (do not copy), then:
+#   udevadm control --reload && udevadm trigger --action=add --subsystem-match=block
+#
+# One rule for both events: the action goes into the unit name and the argv.
+# ID_BUS=="usb" keeps events to removable filesystems only; drop it if the
+# backup disk is on another bus (SATA/ATA/Thunderbolt). Unknown UUIDs are
+# already filtered by known() in the profile.
+#
+# The profile name (backup) is resolved from ~/.config/preach/profiles/.
+# systemd-run starts preach as the desktop user: replace claudio/1000/home.
+# Root-only operations belong in plugins backed by a root-owned policy.
+
+ACTION=="add|remove", SUBSYSTEM=="block", ENV{ID_FS_UUID}=="?*", ENV{ID_BUS}=="usb", \
+	RUN+="/usr/bin/systemd-run --no-block --collect --unit=preach-$env{ACTION}-$env{ID_FS_UUID} --uid=claudio --setenv=HOME=/home/claudio --setenv=XDG_RUNTIME_DIR=/run/user/1000 /home/claudio/sources/preach/bin/preach run backup $env{ACTION} $env{ID_FS_UUID}"

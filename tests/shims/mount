@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+while (($#)); do
+	case $1 in
+	-o) shift 2 ;;
+	--) shift; break ;;
+	*) break ;;
+	esac
+done
+(($# >= 2)) || exit 1
+dev=$1 mp=$2
+[[ -z "${FAKE_MOUNT_FAIL:-}" ]] || exit 1
+printf '%s\t%s\n' "${dev}" "${mp}" >>"${FAKE_DIR}/mounts"

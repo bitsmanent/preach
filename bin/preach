@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# preach: unprivileged event-driven lifecycle runner. Core: lock, state, job and resource
+# scope; policy, mount drivers and media live in profiles and plugins.
+
+set -Eeuo pipefail
+
+root=$(cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)
+PREACH_LIB=${PREACH_LIB:-${root}/lib/preach.sh}
+XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-${HOME:-/root}/.config}
+XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/tmp}
+PREACH_PROFILES=${PREACH_PROFILES:-${XDG_CONFIG_HOME}/preach/profiles}
+PREACH_PLUGINS=${PREACH_PLUGINS:-${XDG_CONFIG_HOME}/preach/plugins:${root}/plugins}
+PREACH_STATE=${PREACH_STATE:-${XDG_RUNTIME_DIR}/preach-${UID}}
+PREACH_HOST=${PREACH_HOST:-$(uname -n)}
+export PREACH_LIB PREACH_PROFILES PREACH_PLUGINS PREACH_STATE PREACH_HOST
+
+usage() {
+    printf 'Usage: %s list\n       %s run <profile> {add|remove} <subject>\n' "${0##*/}" "${0##*/}" >&2
+}
+
+[[ $# -ge 1 ]] || { usage; exit 2; }
+cmd=$1
+shift
+
+# Source core first: functions only, no side effects.
+# shellcheck source=../lib/preach.sh
+. "$PREACH_LIB"
+
+case $cmd in
+    list)
+        (( $# == 0 )) || { usage; exit 2; }
+        list_profiles "$PREACH_PROFILES"
+        exit 0
+        ;;
+    run) ;;
+    *) usage; exit 2 ;;
+esac
+
+(( $# == 3 )) || { usage; exit 2; }
+PREACH_PROFILE=$1
+ACTION=$2
+SUBJECT=$3
+[[ $PREACH_PROFILE =~ ^[A-Za-z0-9._-]+$ ]] || { log "invalid profile: ${PREACH_PROFILE}"; exit 2; }
+case $ACTION in
+    add | remove) ;;
+    *) usage; exit 2 ;;
+esac
+[[ $SUBJECT =~ ^[A-Za-z0-9._:@-]+$ ]] || { log "invalid subject: ${SUBJECT}"; exit 2; }
+
+_pfile=$(_preach_pick "$PREACH_PROFILES" "$PREACH_PROFILE" .sh) ||
+    { log "profile not found: ${PREACH_PROFILE}"; exit 1; }
+[[ -r $_pfile ]] || { log "cannot read profile: ${_pfile}"; exit 1; }
+PREACH_PROFILE_DIR=$(cd -- "$(dirname -- "$_pfile")" && pwd)
+export PREACH_PROFILE PREACH_PROFILE_DIR
+log "profile: ${_pfile}"
+
+# Profiles are sourced by the runner, never executed directly.
+# shellcheck source=/dev/null
+. "$_pfile"
+
+case $ACTION in
+    add) _preach_add "$SUBJECT" ;;
+    remove) _preach_remove "$SUBJECT" ;;
+esac

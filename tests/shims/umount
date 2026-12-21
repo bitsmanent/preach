@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+
+while (($#)); do
+	case $1 in
+	-l) shift ;;
+	--) shift; break ;;
+	*) break ;;
+	esac
+done
+mp=${1:-}
+[[ -n "${mp}" ]] || exit 1
+[[ -z "${FAKE_UMOUNT_FAIL:-}" ]] || exit 1
+tmp="${FAKE_DIR}/mounts.tmp.$$"
+awk -F '\t' -v mp="${mp}" '$2 != mp' "${FAKE_DIR}/mounts" >"${tmp}"
+mv -f "${tmp}" "${FAKE_DIR}/mounts"

@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+
+fmt="" mp=""
+while (($#)); do
+	case $1 in
+	-n) shift ;;
+	-o) fmt=${2:-}; shift 2 ;;
+	--mountpoint | -M) mp=${2:-}; shift 2 ;;
+	*) shift ;;
+	esac
+done
+[[ -n "${mp}" ]] || exit 1
+while IFS=$'\t' read -r dev m; do
+	[[ "${m}" == "${mp}" ]] || continue
+	case "${fmt}" in
+	TARGET) printf '%s\n' "${m}" ;;
+	SOURCE) printf '%s\n' "${dev}" ;;
+	*) printf '%s\n' "${m}" ;;
+	esac
+	exit 0
+done <"${FAKE_DIR}/mounts" 2>/dev/null || true
+exit 1

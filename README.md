@@ -185,3 +185,9 @@ Last run: **69 passed, 0 failed**.
 - Profiles, plugins and the script currently live in a user-owned source
   directory; that is fine because nothing runs as root. The udev rule is the
   only root-owned piece and starts preach as the user.
+
+## Development
+
+preach is developed with the assistance of large language models (LLM-assisted
+programming). Code, documentation and tests are generated and reviewed with
+LLM support, and remain under human direction and responsibility.

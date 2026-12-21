@@ -191,3 +191,7 @@ Last run: **69 passed, 0 failed**.
 preach is developed with the assistance of large language models (LLM-assisted
 programming). Code, documentation and tests are generated and reviewed with
 LLM support, and remain under human direction and responsibility.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

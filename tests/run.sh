@@ -156,7 +156,7 @@ handle_add() {
 
 on_unknown() { ntfy_send low "\$1" on_unknown; }
 on_remove() { ntfy_send low "\$1" on_remove; }
-on_premature() { ntfy_send urgent "\$1" on_premature; }
+on_premature() { ntfy_send urgent "\$1" on_premature custom-topic; }
 on_success() { audio_play ${q_sound}; ntfy_send default "\$1" on_success; }
 on_error() { ntfy_send high "\$1" on_error; }
 
@@ -327,6 +327,7 @@ if wait_phase running; then
 	run_cmd "${SCRIPT}" run "${PROFILE}" remove "${UUID}"
 	check_rc "premature remove returns 0" 0
 	check "premature notification" wait_for notify_has "on_premature|urgent|${UUID}|running|"
+	check "premature notification overrides topic" wait_for notify_has "|https://ntfy.sh/custom-topic"
 	check "premature unmounts" test ! -s "${FAKE_DIR}/mounts"
 	check "premature removes lock" test ! -e "$(lock_path)"
 	if wait "${add_pid}" 2>/dev/null; then add_rc=0; else add_rc=$?; fi

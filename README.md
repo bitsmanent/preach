@@ -14,7 +14,7 @@ bin/preach              # runner: CLI, profile resolution, list
 lib/preach.sh           # core: lock/state (_preach_*), mount_open/run_job, emit
 plugins/block.sh          # block filesystem mount/umount by UUID or device
 plugins/audio.sh          # audio_play FILE
-plugins/ntfy.sh           # ntfy_send PRIORITY MESSAGE [TITLE]
+plugins/ntfy.sh           # ntfy_send PRIORITY MESSAGE [TITLE] [TOPIC]
 samples/sample-profile.sh # example profile to copy and edit
 samples/99-preach.rules # example udev rule: starts preach unprivileged
 tests/run.sh              # isolated test suite (no root needed)
@@ -92,10 +92,10 @@ on_premature() { ntfy_send urgent "$1" "${HOST}: premature"; }
 ```
 
 - `use NAME` loads a definition-only plugin from `PREACH_PLUGINS`. Idempotent.
-- `ntfy_send PRIORITY MESSAGE [TITLE]` sends a notification through ntfy
-  (`NTFY_TOPIC` required in the profile; `NTFY_SERVER` defaults to
-  `https://ntfy.sh`, with optional `NTFY_URL`, `NTFY_TITLE`, `NTFY_TAGS`,
-  `NTFY_TOKEN`, `NTFY_TIMEOUT`).
+- `ntfy_send PRIORITY MESSAGE [TITLE] [TOPIC]` sends a notification through
+  ntfy (`NTFY_TOPIC` is the default topic and an explicit `TOPIC` overrides it;
+  `NTFY_SERVER` defaults to `https://ntfy.sh`; optional `NTFY_TITLE`,
+  `NTFY_TAGS`, `NTFY_TOKEN`, `NTFY_TIMEOUT`).
 - `known SUBJECT` is optional; if omitted every subject is considered known.
   Unknown `add` emits `on_unknown`, unknown `remove` is silent.
 - `handle_add` is the add transaction. It calls primitives; core runs it under
@@ -182,7 +182,7 @@ unknown subject, missing mountpoint/device, mount/job failure, duplicate add,
 per-profile locks, premature removal with job group termination and resource
 release, idle remove, done-phase race, stale child/resource cleanup.
 
-Last run: **70 passed, 0 failed**.
+Last run: **71 passed, 0 failed**.
 
 ## Known limitations
 

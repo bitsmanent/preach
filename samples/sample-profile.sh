@@ -48,6 +48,7 @@ VOLUME_GET=(sh -c "pactl get-sink-volume @DEFAULT_SINK@ | grep -oE '[0-9]+%' | h
 VOLUME_SET=(pactl set-sink-volume @DEFAULT_SINK@)
 
 # ntfy destination used by ntfy_send. Set NTFY_TOPIC to enable notifications;
-# NTFY_SERVER defaults to https://ntfy.sh, NTFY_URL overrides the full URL.
-# Optional: NTFY_TITLE, NTFY_TAGS, NTFY_TOKEN, NTFY_TIMEOUT (default 8s).
+# pass a topic as the fourth argument to ntfy_send to override it per call.
+# NTFY_SERVER defaults to https://ntfy.sh. Optional: NTFY_TITLE, NTFY_TAGS,
+# NTFY_TOKEN, NTFY_TIMEOUT (default 8s).
 NTFY_TOPIC=""

@@ -80,7 +80,7 @@ so hooks can re-source the profile.
 
 `./tests/run.sh` runs unprivileged with temp `PREACH_STATE`, temp profile search
 path, fake `by-uuid`, and PATH shims for mount/umount/findmnt/sync.
-70 checks cover profile resolution/list/shadowing, success, hooks/audio,
+71 checks cover profile resolution/list/shadowing, success, hooks/audio,
 failures, duplicate add, per-profile locks, premature removal,
 idle/done/stale cleanup.
 ## Tradeoffs

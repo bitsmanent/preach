@@ -17,7 +17,7 @@ lib/preach.sh           # functions only: use, lock/state (_preach_*), mount_ope
                           # run_job, fail/log/die, _preach_emit, _preach_add/_preach_remove
 plugins/block.sh          # block mount/unmount by UUID or device path
 plugins/audio.sh          # audio_play (state-dir lock, volume save/restore)
-plugins/notify.sh         # notify_send
+plugins/ntfy.sh           # ntfy_send (ntfy.sh, server/URL overridable)
 samples/sample-profile.sh # example profile, never auto-loaded
 samples/99-preach.rules # example udev rule, desktop user
 tests/run.sh, tests/shims # isolated tests, no root
@@ -63,6 +63,8 @@ so hooks can re-source the profile.
 - Hooks are profile functions (`on_add`, `on_unknown`, `on_remove`,
   `on_premature`, `on_success`, `on_error`) run detached with a fresh shell
   that sources core + profile, inheriting exported `PREACH_*` and profile vars.
+  The event is the function name; the message is passed as `$1`, not exported
+  as a global variable.
 
 ## Privilege model
 
@@ -78,7 +80,7 @@ so hooks can re-source the profile.
 
 `./tests/run.sh` runs unprivileged with temp `PREACH_STATE`, temp profile search
 path, fake `by-uuid`, and PATH shims for mount/umount/findmnt/sync.
-69 checks cover profile resolution/list/shadowing, success, hooks/audio,
+70 checks cover profile resolution/list/shadowing, success, hooks/audio,
 failures, duplicate add, per-profile locks, premature removal,
 idle/done/stale cleanup.
 ## Tradeoffs

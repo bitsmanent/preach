@@ -209,20 +209,20 @@ _preach_cleanup() {
 }
 
 # Run the config hook function EVENT (if defined) detached: media and
-# notifications never block the disk operation or hold its lock.
+# notifications never block the disk operation or hold its lock. The event is
+# the function name; MESSAGE is passed to it as the first argument.
 _preach_emit() {
     local event=$1 message=${2:-}
 
     declare -F "$event" >/dev/null || return 0
-    PREACH_EVENT=$event PREACH_MESSAGE=$message
-    export PREACH_EVENT PREACH_MESSAGE PREACH_ACTION PREACH_SUBJECT PREACH_PHASE PREACH_HOST
+    export PREACH_ACTION PREACH_SUBJECT PREACH_PHASE
     export PREACH_PROFILE PREACH_PROFILE_DIR PREACH_LIB PREACH_PLUGINS PREACH_STATE PREACH_PROFILES
     setsid bash -c '
         set -Eeuo pipefail
         . "$PREACH_LIB"
         . "$PREACH_PROFILE_DIR/$PREACH_PROFILE.sh"
-        declare -F "$PREACH_EVENT" >/dev/null && "$PREACH_EVENT"
-    ' </dev/null >/dev/null 9>&- &
+        if declare -F "$1" >/dev/null; then "$1" "$2"; fi
+    ' _ "$event" "$message" </dev/null >/dev/null 9>&- &
 }
 
 _preach_known() { ! declare -F known >/dev/null || known "$1"; }

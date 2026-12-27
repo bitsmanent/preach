@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+
+priority="" title="" message="" url=""
+while (($#)); do
+	case $1 in
+	-H)
+		header=${2:-}
+		case ${header} in
+		Priority:*) priority=${header#Priority: } ;;
+		Title:*) title=${header#Title: } ;;
+		esac
+		shift 2
+		;;
+	--data-raw)
+		message=${2:-}
+		shift 2
+		;;
+	--max-time)
+		shift 2
+		;;
+	-*) shift ;;
+	*)
+		url=$1
+		shift
+		;;
+	esac
+done
+printf '%s|%s|%s|%s|%s|%s|%s\n' \
+	"${title}" "${priority}" "${PREACH_SUBJECT:-}" "${PREACH_PHASE:-}" "${DEST:-}" "${message}" "${url}" \
+	>>"${FAKE_DIR}/notify"

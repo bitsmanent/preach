@@ -14,7 +14,7 @@ bin/preach              # runner: CLI, profile resolution, list
 lib/preach.sh           # core: lock/state (_preach_*), mount_open/run_job, emit
 plugins/block.sh          # block filesystem mount/umount by UUID or device
 plugins/audio.sh          # audio_play FILE
-plugins/notify.sh         # notify_send PRIORITY MESSAGE
+plugins/ntfy.sh           # ntfy_send PRIORITY MESSAGE [TITLE]
 samples/sample-profile.sh # example profile to copy and edit
 samples/99-preach.rules # example udev rule: starts preach unprivileged
 tests/run.sh              # isolated test suite (no root needed)
@@ -65,10 +65,12 @@ A minimal profile:
 
 ```sh
 use block
-use notify
+use ntfy
+
+HOST=${HOST:-$(uname -n)}
 
 declare -A SPECS=(
-    ["XXXX-XXXX"]="/mnt/bkp/${PREACH_HOST}|nosuid,nodev,noexec|frown run full"
+    ["XXXX-XXXX"]="/mnt/bkp/${HOST}|nosuid,nodev,noexec|frown run full"
 )
 
 known() { [[ -v SPECS[$1] ]]; }
@@ -82,12 +84,18 @@ handle_add() {
     run_job bash -c "$cmd"
 }
 
-on_success() { notify_send default "$PREACH_MESSAGE"; }
-on_error() { notify_send high "$PREACH_MESSAGE"; }
-on_premature() { notify_send urgent "$PREACH_MESSAGE"; }
+NTFY_TOPIC="my-backup-topic"
+
+on_success() { ntfy_send default "$1" "${HOST}: success"; }
+on_error() { ntfy_send high "$1" "${HOST}: error"; }
+on_premature() { ntfy_send urgent "$1" "${HOST}: premature"; }
 ```
 
 - `use NAME` loads a definition-only plugin from `PREACH_PLUGINS`. Idempotent.
+- `ntfy_send PRIORITY MESSAGE [TITLE]` sends a notification through ntfy
+  (`NTFY_TOPIC` required in the profile; `NTFY_SERVER` defaults to
+  `https://ntfy.sh`, with optional `NTFY_URL`, `NTFY_TITLE`, `NTFY_TAGS`,
+  `NTFY_TOKEN`, `NTFY_TIMEOUT`).
 - `known SUBJECT` is optional; if omitted every subject is considered known.
   Unknown `add` emits `on_unknown`, unknown `remove` is silent.
 - `handle_add` is the add transaction. It calls primitives; core runs it under
@@ -102,9 +110,10 @@ on_premature() { notify_send urgent "$PREACH_MESSAGE"; }
 - `log MSG`, `die MSG`, `fail MSG` are public helpers; `fail` emits `on_error`
   then exits 1.
 
-Exported to jobs and hooks: `PREACH_HOST`, `PREACH_SUBJECT`, `PREACH_ACTION`, `PREACH_PHASE`,
-`PREACH_PROFILE`, `PREACH_PROFILE_DIR` and, during hooks, `PREACH_EVENT`, `PREACH_MESSAGE`.
-Profile-exported variables such as `DEST` are inherited by jobs and hooks.
+Exported to jobs and hooks: `PREACH_SUBJECT`, `PREACH_ACTION`, `PREACH_PHASE`,
+`PREACH_PROFILE`, `PREACH_PROFILE_DIR`. Profile-exported variables such as
+`DEST` are inherited by jobs and hooks. Hooks receive the event message as
+their first argument (`$1`); the event is the hook function name.
 
 ### Event hooks
 
@@ -173,7 +182,7 @@ unknown subject, missing mountpoint/device, mount/job failure, duplicate add,
 per-profile locks, premature removal with job group termination and resource
 release, idle remove, done-phase race, stale child/resource cleanup.
 
-Last run: **69 passed, 0 failed**.
+Last run: **70 passed, 0 failed**.
 
 ## Known limitations
 

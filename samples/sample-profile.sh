@@ -6,12 +6,15 @@
 
 use block
 use audio
-use notify
+use ntfy
+
+# Hostname for mountpoints and notification titles (the core does not export it).
+HOST=${HOST:-$(uname -n)}
 
 # Registry of known subjects: subject -> "mountpoint|mount options|job command".
 # handle_add parses it; known() decides what gets reported as on_unknown.
 declare -A SPECS=(
-    # ["XXXX-XXXX"]="/mnt/bkp/${PREACH_HOST}|nosuid,nodev,noexec|frown run full"
+    # ["XXXX-XXXX"]="/mnt/bkp/${HOST}|nosuid,nodev,noexec|frown run full"
 )
 
 known() { [[ -v SPECS[$1] ]]; }
@@ -25,28 +28,26 @@ handle_add() {
     run_job bash -c "$cmd"
 }
 
-# Event hooks run detached with PREACH_* and exported variables in scope.
+# Event hooks run detached with PREACH_SUBJECT, PREACH_ACTION, PREACH_PHASE,
+# PREACH_PROFILE, PREACH_PROFILE_DIR and exported profile variables in scope.
+# Each hook receives the event message as its first argument.
 # Available events: on_add, on_unknown, on_remove, on_premature, on_success,
 # on_error. An omitted hook does nothing.
 on_success() {
     audio_play "${SOUND_OK:-}"
-    notify_send default "$PREACH_MESSAGE"
+    ntfy_send default "$1" "${HOST}: success"
 }
-on_error() { notify_send high "$PREACH_MESSAGE"; }
-on_premature() { notify_send urgent "$PREACH_MESSAGE"; }
+on_error() { ntfy_send high "$1" "${HOST}: error"; }
+on_premature() { ntfy_send urgent "$1" "${HOST}: premature"; }
 
-# Media settings used by audio_play and notify_send. Empty disables a feature.
+# Media settings used by audio_play and ntfy_send. Empty disables a feature.
 AUDIO_PLAYER=(mpv --no-video --volume=100)
 AUDIO_MAX_SECONDS=20
 AUDIO_VOLUME=65
 VOLUME_GET=(sh -c "pactl get-sink-volume @DEFAULT_SINK@ | grep -oE '[0-9]+%' | head -n1")
 VOLUME_SET=(pactl set-sink-volume @DEFAULT_SINK@)
 
-# NOTIFY_CMD runs with bash -c and sees PREACH_TITLE, PREACH_MESSAGE, PREACH_PRIORITY,
-# PREACH_EVENT, PREACH_SUBJECT, PREACH_HOST, PREACH_PHASE and the exported config variables.
-# Example:
-#   NOTIFY_CMD='curl -fsS --max-time 8 \
-#       -H "Title: $PREACH_TITLE" \
-#       -H "Priority: $PREACH_PRIORITY" \
-#       --data-raw "$PREACH_MESSAGE" \
-#       "https://ntfy.sh/${PREACH_HOST}-example"'
+# ntfy destination used by ntfy_send. Set NTFY_TOPIC to enable notifications;
+# NTFY_SERVER defaults to https://ntfy.sh, NTFY_URL overrides the full URL.
+# Optional: NTFY_TITLE, NTFY_TAGS, NTFY_TOKEN, NTFY_TIMEOUT (default 8s).
+NTFY_TOPIC=""

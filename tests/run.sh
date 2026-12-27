@@ -130,7 +130,7 @@ reset_env() {
 write_profile() {
 	local job=${1:-true} mp=${2-${MP}} opts=${3-nosuid,nodev} name=${4:-${PROFILE}}
 	local file="${PREACH_PROFILES}/${name}.sh"
-	local q_job q_mp q_opts q_uuid q_sound q_volget q_volset q_player q_notify
+	local q_job q_mp q_opts q_uuid q_sound q_volget q_volset q_player
 	q_job=$(printf '%q' "${job}")
 	q_mp=$(printf '%q' "${mp}")
 	q_opts=$(printf '%q' "${opts}")
@@ -139,11 +139,10 @@ write_profile() {
 	q_volget=$(printf '%q' "${TMP}/volget")
 	q_volset=$(printf '%q' "${TMP}/volset")
 	q_player=$(printf '%q' "${TMP}/player")
-	q_notify=$(printf '%q' 'printf "%s|%s|%s|%s|%s\n" "$PREACH_EVENT" "$PREACH_PRIORITY" "$PREACH_SUBJECT" "$PREACH_PHASE" "$DEST" >> "$FAKE_DIR/notify"')
 	cat >"${file}" <<EOF
 use block
 use audio
-use notify
+use ntfy
 
 known() { [[ \$1 == ${q_uuid} ]]; }
 
@@ -155,18 +154,18 @@ handle_add() {
 	run_job bash -c ${q_job}
 }
 
-on_unknown() { notify_send low "\$PREACH_MESSAGE"; }
-on_remove() { notify_send low "\$PREACH_MESSAGE"; }
-on_premature() { notify_send urgent "\$PREACH_MESSAGE"; }
-on_success() { audio_play ${q_sound}; notify_send default "\$PREACH_MESSAGE"; }
-on_error() { notify_send high "\$PREACH_MESSAGE"; }
+on_unknown() { ntfy_send low "\$1" on_unknown; }
+on_remove() { ntfy_send low "\$1" on_remove; }
+on_premature() { ntfy_send urgent "\$1" on_premature; }
+on_success() { audio_play ${q_sound}; ntfy_send default "\$1" on_success; }
+on_error() { ntfy_send high "\$1" on_error; }
 
 AUDIO_MAX_SECONDS=5
 AUDIO_VOLUME=65
 VOLUME_GET=(${q_volget})
 VOLUME_SET=(${q_volset})
 AUDIO_PLAYER=(${q_player})
-NOTIFY_CMD=${q_notify}
+NTFY_TOPIC=test
 EOF
 	chmod 600 "${file}"
 }
@@ -212,6 +211,8 @@ check_eq "job sees DEST" "$(cat "${FAKE_DIR}/job_dest" 2>/dev/null || true)" "${
 check "success unmounts" test ! -s "${FAKE_DIR}/mounts"
 check "success removes lock" test ! -e "$(lock_path)"
 check "success notification" wait_for notify_has "on_success|default|${UUID}|done|${MP}"
+check "success notification carries message and URL" \
+	wait_for notify_has "on_success|default|${UUID}|done|${MP}|subject ${UUID}: completed and released|https://ntfy.sh/test"
 check "success plays audio" wait_for test -e "${FAKE_DIR}/played"
 check_eq "audio set the configured volume" "$(cat "${FAKE_DIR}/played_volume" 2>/dev/null || true)" "65"
 check "audio restored the volume" wait_for volume_is 50

@@ -13,6 +13,8 @@ HOST=${HOST:-$(uname -n)}
 
 # Registry of known subjects: subject -> "mountpoint|mount options|job command".
 # handle_add parses it; known() decides what gets reported as on_unknown.
+# Without known() every subject is unknown; define known() { return 0; } to
+# handle all subjects with a single configuration.
 declare -A SPECS=(
     # ["XXXX-XXXX"]="/mnt/bkp/${HOST}|nosuid,nodev,noexec|frown run full"
 )

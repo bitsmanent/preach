@@ -52,7 +52,8 @@ so hooks can re-source the profile.
   Acquire: open, flock, reopen and compare dev:inode, retry on mismatch.
   Release: unlink then close. SIGKILL leaves a stale state file; the next
   add/remove releases its resources and kills its child.
-- `add`: check `known` (optional predicate), lock non-blocking, trap EXIT
+- `add`: check `known` (optional predicate; undefined means unknown, fail
+  closed), lock non-blocking, trap EXIT
   cleanup; run `handle_add`; on success release resources, phase done, emit
   `on_success`; any failure `fail` emits `on_error` and exits 1; TERM/INT exit
   130 without `on_error`.
@@ -80,7 +81,7 @@ so hooks can re-source the profile.
 
 `./tests/run.sh` runs unprivileged with temp `PREACH_STATE`, temp profile search
 path, fake `by-uuid`, and PATH shims for mount/umount/findmnt/sync.
-71 checks cover profile resolution/list/shadowing, success, hooks/audio,
+77 checks cover profile resolution/list/shadowing, success, hooks/audio,
 failures, duplicate add, per-profile locks, premature removal,
 idle/done/stale cleanup.
 ## Tradeoffs

@@ -225,7 +225,8 @@ _preach_emit() {
     ' _ "$event" "$message" </dev/null >/dev/null 9>&- &
 }
 
-_preach_known() { ! declare -F known >/dev/null || known "$1"; }
+# Fail closed: an undefined known() accepts no subjects.
+_preach_known() { declare -F known >/dev/null && known "$1"; }
 
 _preach_add() {
     local subject=$1 rc=0

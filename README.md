@@ -96,8 +96,10 @@ on_premature() { ntfy_send urgent "$1" "${HOST}: premature"; }
   ntfy (`NTFY_TOPIC` is the default topic and an explicit `TOPIC` overrides it;
   `NTFY_SERVER` defaults to `https://ntfy.sh`; optional `NTFY_TITLE`,
   `NTFY_TAGS`, `NTFY_TOKEN`, `NTFY_TIMEOUT`).
-- `known SUBJECT` is optional; if omitted every subject is considered known.
-  Unknown `add` emits `on_unknown`, unknown `remove` is silent.
+- `known SUBJECT` is optional and fails closed: if omitted, every subject is
+  unknown. Unknown `add` emits `on_unknown`, unknown `remove` is silent. To
+  handle every subject with a single configuration, define
+  `known() { return 0; }` and ignore `$PREACH_SUBJECT` in `handle_add`.
 - `handle_add` is the add transaction. It calls primitives; core runs it under
   the per-profile, per-subject lock and cleans up on every exit path.
 - `mount_open DRIVER ARGS...` calls `<driver>_mount ARGS...`, which must print
@@ -178,11 +180,12 @@ No root or mount namespace: tests run as the current user with a temp
 `PREACH_STATE`, a temp profile search path, a fake `by-uuid` directory and
 `mount`/`umount`/`findmnt`/`sync` shims on `PATH`. Covered:
 usage/profile resolution/list, success with `DEST`, hooks/audio/volume restore,
-unknown subject, missing mountpoint/device, mount/job failure, duplicate add,
+unknown subject and missing `known()`, missing mountpoint/device, mount/job
+failure, duplicate add,
 per-profile locks, premature removal with job group termination and resource
 release, idle remove, done-phase race, stale child/resource cleanup.
 
-Last run: **71 passed, 0 failed**.
+Last run: **77 passed, 0 failed**.
 
 ## Known limitations
 

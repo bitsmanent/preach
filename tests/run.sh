@@ -246,6 +246,22 @@ check_rc "unknown add returns 0" 0
 check "unknown add notification" wait_for notify_has "on_unknown|low|UNKNOWN-UUID|unknown|"
 check "unknown add mounts nothing" test ! -s "${FAKE_DIR}/mounts"
 
+reset_env
+write_profile true
+sed -i '/^known()/d' "${CFG}"
+run_cmd "${SCRIPT}" run "${PROFILE}" add "${UUID}"
+check_rc "add without known returns 0" 0
+check "add without known emits on_unknown" wait_for notify_has "on_unknown|low|${UUID}|unknown|"
+check "add without known mounts nothing" test ! -s "${FAKE_DIR}/mounts"
+check "add without known creates no lock" test ! -e "$(lock_path)"
+
+reset_env
+write_profile true
+sed -i '/^known()/d' "${CFG}"
+run_cmd "${SCRIPT}" run "${PROFILE}" remove "${UUID}"
+check_rc "remove without known returns 0" 0
+check "remove without known stays silent" test ! -e "${FAKE_DIR}/notify"
+
 # --- error paths ------------------------------------------------------------
 
 reset_env

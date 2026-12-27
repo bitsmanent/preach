@@ -146,8 +146,9 @@ policy, never in a profile.
 
 `samples/99-preach.rules` starts preach through `systemd-run` as the
 desktop user with `HOME` and `XDG_RUNTIME_DIR`; the rule runs
-`preach run backup $env{ACTION} $env{ID_FS_UUID}`. Replace user/uid/home
-and the profile name in the rule. Same triggers can come from systemd units,
+`preach run backup $env{ACTION} $env{ID_FS_UUID}`. Populate the
+`ENV{PREACH_*}` values at the top of the rule and the profile name in the
+rule. Same triggers can come from systemd units,
 cron or a shell: udev is just one caller of `run`.
 
 ## State and concurrency

@@ -7,9 +7,15 @@
 # backup disk is on another bus (SATA/ATA/Thunderbolt). Unknown UUIDs are
 # already filtered by known() in the profile.
 #
+# Dummy values: replace with the desktop user and the path to this checkout.
+# udev has no shell, so these ENV{} properties act as variables for the rule.
+ENV{PREACH_USER_ID}="1000"
+ENV{PREACH_USER_NAME}="preach-user"
+ENV{PREACH_HOME}="/home/preach-user"
+ENV{PREACH_BIN}="/home/preach-user/sources/preach/bin/preach"
+
 # The profile name (backup) is resolved from ~/.config/preach/profiles/.
-# systemd-run starts preach as the desktop user: replace claudio/1000/home.
 # Root-only operations belong in plugins backed by a root-owned policy.
 
 ACTION=="add|remove", SUBSYSTEM=="block", ENV{ID_FS_UUID}=="?*", ENV{ID_BUS}=="usb", \
-	RUN+="/usr/bin/systemd-run --no-block --collect --unit=preach-$env{ACTION}-$env{ID_FS_UUID} --uid=claudio --setenv=HOME=/home/claudio --setenv=XDG_RUNTIME_DIR=/run/user/1000 /home/claudio/sources/preach/bin/preach run backup $env{ACTION} $env{ID_FS_UUID}"
+	RUN+="/usr/bin/systemd-run --no-block --collect --unit=preach-$env{ACTION}-$env{ID_FS_UUID} --uid=$env{PREACH_USER_NAME} --setenv=HOME=$env{PREACH_HOME} --setenv=XDG_RUNTIME_DIR=/run/user/$env{PREACH_USER_ID} $env{PREACH_BIN} run backup $env{ACTION} $env{ID_FS_UUID}"
